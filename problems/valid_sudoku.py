@@ -11,8 +11,9 @@ validated according to the following rules:
 A valid Sudoku board is not necessarily solvable.
 '''
 
-# Slightly faster?
-def is_valid_sudoku2(board: list[list[str]]) -> bool:
+# Time: O(1) (or O(n^2) where n = 3)
+# Auxiliary space: O(1) (or O(n^2) where n = 9)
+def is_valid_sudoku(board: list[list[str]]) -> bool:
     s = set()
 
     for r in range(9):
@@ -42,7 +43,9 @@ def is_valid_sudoku2(board: list[list[str]]) -> bool:
     return True
 
 
-def is_valid_sudoku(board: list[list[str]]) -> bool:
+# Time: O(1) (or O(n^2) where n = 3)
+# Auxiliary space: O(1) (or O(n^2) where n = 9)
+def is_valid_sudoku2(board: list[list[str]]) -> bool:
     col_sets = [set() for _ in range(9)]
     for r, row in enumerate(board):
         row_set = set()
@@ -78,4 +81,3 @@ check if i already appeared in that row, that column, and that box. If not,
 make a note of the fact that i has now appeared in that row, that column, and
 that box.
 '''
-
