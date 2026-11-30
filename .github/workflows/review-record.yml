@@ -33,6 +33,15 @@ jobs:
         env:
           TITLE: ${{ github.event.issue.title }}
         run: python problems/review/review.py issue "$TITLE" > result.txt 2>&1
+      # The queue changed, so replace the pending email
+      - name: Reschedule email
+        if: steps.record.outcome == 'success'
+        continue-on-error: true
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+          EMAIL_FROM: ${{ vars.EMAIL_FROM }}
+        run: python problems/review/review.py email
       - name: Save
         id: save
         if: steps.record.outcome == 'success'

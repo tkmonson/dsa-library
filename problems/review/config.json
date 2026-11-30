@@ -3,8 +3,8 @@
   "per_day": 2,
   "new_chance": 0.0,
   "include_premium": false,
-  "timezone": "America/New_York",
-  "send_hour": 8,
+  "timezone": "America/Chicago",
+  "send_hour": 7,
   "github_repo": "tkmonson/dsa-library",
   "branch": "master"
 }

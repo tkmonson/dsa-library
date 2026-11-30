@@ -2,8 +2,9 @@
 Practice scheduler for the NeetCode 150 (easies excluded) plus new problems.
 
 DAILY FLOW
-    Every morning at 8 (America/New_York), a GitHub Actions workflow emails
-    the day's QUEUE of two problems. Do each one as a timed, from-scratch
+    Every morning at 7 (America/Chicago), you get an email with the day's
+    QUEUE of two problems. (GitHub Actions prepares it ahead of time and
+    Resend delivers it on the hour; see cmd_email.) Do each one as a timed, from-scratch
     re-solve in a blank file, then record how it went, either way:
 
         * tap again/hard/good/easy in the email. It opens a prefilled GitHub
@@ -17,9 +18,10 @@ DAILY FLOW
 
 RATINGS
     again   Couldn't solve it, or needed a hint or a peek at a solution.
-    hard    Solved, but over the target time (M 20m, H 35m) or buggy.
-    good    Solved correctly within the target time.
-    easy    Solved quickly and cleanly.
+    hard    Solved, but over the target time (M 20m, H 35m).
+    good    Accepted within the target time. Failed submissions, test runs
+            and rewrites along the way don't matter; only the clock does.
+    easy    Accepted well within the target time.
 
     good/easy are a SUCCESS. again/hard are a MISS: the problem becomes
     eligible again after RETRY_DAYS, ahead of everything else.
@@ -94,7 +96,7 @@ import subprocess
 import sys
 import urllib.parse
 import urllib.request
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -128,8 +130,8 @@ DEFAULT_CONFIG = {
     'per_day': 2,
     'new_chance': 0.15,
     'include_premium': False,
-    'timezone': 'America/New_York',
-    'send_hour': 8,
+    'timezone': 'America/Chicago',
+    'send_hour': 7,
     'github_repo': 'tkmonson/dsa-library',
     'branch': 'master',
 }
@@ -614,7 +616,19 @@ def email_body(state, problems, config, system, today) -> tuple[str, str]:
             f'{html.escape(footer)}</p></div>')
     return '\n'.join(text), body
 
-def send_email(subject: str, text: str, body: str) -> None:
+def resend(path: str, payload: dict | None = None) -> dict:
+    request = urllib.request.Request(
+        f'https://api.resend.com/{path}',
+        data=json.dumps(payload or {}).encode(), method='POST',
+        headers={'Authorization': f'Bearer {os.environ["RESEND_API_KEY"]}',
+                 'Content-Type': 'application/json',
+                 'User-Agent': 'dsa-library-review'})
+    with urllib.request.urlopen(request, timeout=30) as response:
+        return json.loads(response.read() or b'{}')
+
+def send_email(subject: str, text: str, body: str,
+               at: datetime | None = None) -> str:
+    '''Send now, or have Resend hold the email until `at`. Returns its id.'''
     payload = {
         'from': os.environ.get('EMAIL_FROM')
                 or 'LeetCode Review <onboarding@resend.dev>',
@@ -623,40 +637,64 @@ def send_email(subject: str, text: str, body: str) -> None:
         'text': text,
         'html': body,
     }
-    request = urllib.request.Request(
-        'https://api.resend.com/emails', data=json.dumps(payload).encode(),
-        headers={'Authorization': f'Bearer {os.environ["RESEND_API_KEY"]}',
-                 'Content-Type': 'application/json',
-                 'User-Agent': 'dsa-library-review'})
-    with urllib.request.urlopen(request, timeout=30) as response:
-        response.read()
+    if at:
+        payload['scheduled_at'] = (at.astimezone(timezone.utc)
+                                   .strftime('%Y-%m-%dT%H:%M:%SZ'))
+    return resend('emails', payload).get('id', '')
+
+def next_send(config: dict, state: dict, now: datetime) -> datetime:
+    '''The next send_hour that hasn't passed (with a few minutes' margin),
+    skipping a day whose email was already sent with --force.'''
+    at = datetime.combine(now.date(), time(config['send_hour']), now.tzinfo)
+    while (at - now < timedelta(minutes=5)
+           or state.get('last_email') == at.date().isoformat()):
+        at += timedelta(days=1)
+    return at
 
 def cmd_email(args, state, problems, config, today):
-    '''Fill the queue and email it, once per day at send_hour or later.'''
-    now = datetime.now(ZoneInfo(config['timezone']))
-    if not (args.force or args.dry_run):
-        if state.get('last_email') == today.isoformat():
-            print('Already sent today.')
-            return
-        if now.hour < config['send_hour']:
-            print(f'Not {config["send_hour"]}:00 yet in {config["timezone"]}.')
-            return
+    '''Schedule the next email with Resend, or send now with --force.
 
-    fill_queue(state, problems, config, args.system, today)
+    GitHub's scheduled runs can start hours late, so the email isn't sent
+    when a run happens. Each run fills the queue for the next send_hour and
+    hands Resend an email to deliver then. Runs are cheap to repeat: if the
+    pending email already matches the queue, nothing happens. If the queue
+    changed (a result was recorded), the pending email is replaced.'''
+    now = datetime.now(ZoneInfo(config['timezone']))
+    at = None if args.force else next_send(config, state, now)
+    day = today if args.force else at.date()
+
+    fill_queue(state, problems, config, args.system, day)
     if not state['queue']:
         print('Nothing to send.')
         return
-    titles = [queued_problem(e, problems) for e in state['queue']]
-    subject = 'LeetCode today: ' + ', '.join(f'#{p.num}' for p in titles)
-    text, body = email_body(state, problems, config, args.system, today)
-
-    if args.dry_run:
-        print(subject + '\n\n' + text)
+    nums = [e['num'] for e in state['queue']]
+    subject = 'LeetCode today: ' + ', '.join(f'#{n}' for n in nums)
+    pending = state.get('scheduled')
+    if (at and pending and pending['at'] == at.isoformat()
+            and pending['nums'] == nums):
+        print(f'Already scheduled for {at:%a %b %-d %-I:%M %p %Z}: {subject}')
         return
-    send_email(subject, text, body)
-    state['last_email'] = today.isoformat()
+    text, body = email_body(state, problems, config, args.system, day)
+    if args.dry_run:
+        when = f'{at:%a %b %-d %-I:%M %p %Z}' if at else 'now'
+        print(f'Would send {when}: {subject}\n\n{text}')
+        return
+
+    # Replace an email that hasn't gone out yet
+    if pending and datetime.fromisoformat(pending['at']) > now:
+        resend(f'emails/{pending["id"]}/cancel')
+        print(f'Canceled the email for {pending["at"]}.')
+    state.pop('scheduled', None)
+
+    email_id = send_email(subject, text, body, at)
+    if at:
+        state['scheduled'] = {'id': email_id, 'at': at.isoformat(),
+                              'nums': nums}
+        print(f'Scheduled for {at:%a %b %-d %-I:%M %p %Z}: {subject}')
+    else:
+        state['last_email'] = today.isoformat()
+        print(f'Sent: {subject}')
     save_state(state)
-    print(f'Sent: {subject}')
 
 def cmd_stats(args, state, problems, config, today):
     pool = list(problems.values())
@@ -739,11 +777,11 @@ def main():
     p.add_argument('title')
     p.set_defaults(func=cmd_issue)
 
-    p = sub.add_parser('email', help='fill the queue and send it (CI)')
+    p = sub.add_parser('email', help='fill the queue and schedule it (CI)')
     p.add_argument('--dry-run', action='store_true',
-                   help='print the email; send and save nothing')
+                   help='print the email; schedule and save nothing')
     p.add_argument('--force', action='store_true',
-                   help='send even if already sent or before send_hour')
+                   help='send now instead of scheduling for send_hour')
     p.set_defaults(func=cmd_email)
 
     sub.add_parser('stats').set_defaults(func=cmd_stats)
