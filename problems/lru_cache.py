@@ -37,10 +37,12 @@ class LRUCache:
 
     def _remove(self, node: ListNode) -> None:
         node.prev.next, node.next.prev = node.next, node.prev
+        del self._cache[node.key]
 
     def _append(self, node: ListNode) -> None:
         node.prev, node.next = self._tail.prev, self._tail
         self._tail.prev.next = self._tail.prev = node
+        self._cache[node.key] = node
 
     def get(self, key: int) -> int:
         if key not in self._cache:
@@ -53,12 +55,10 @@ class LRUCache:
     def put(self, key: int, value: int) -> None:
         if key in self._cache:
             self._remove(self._cache[key])
-        node = self._cache[key] = ListNode(key, value)
+        node = ListNode(key, value)
         self._append(node)
         if len(self._cache) > self._capacity:
-            lru = self._head.next
-            self._remove(lru)
-            del self._cache[lru.key]
+            self._remove(self._head.next)  # remove LRU element
 
 
 class LRUCache2:
