@@ -10,7 +10,8 @@ def longest_palindrome(s: str) -> str:
     n = len(s)
 
     def expand(lo: int, hi: int) -> tuple[int, int]:
-        # Grow the palindrome s[lo:hi] while the chars just outside it match
+        # s[lo:hi] is the current palindrome (half-open interval)
+        # s[lo - 1] and s[hi] are the next chars to compare
         while lo > 0 and hi < n and s[lo - 1] == s[hi]:
             lo -= 1
             hi += 1
