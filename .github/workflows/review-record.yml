@@ -34,14 +34,17 @@ jobs:
           TITLE: ${{ github.event.issue.title }}
         run: python problems/review/review.py issue "$TITLE" > result.txt 2>&1
       # The queue changed, so replace the pending email
+      # A failure here still saves the result; the issue comment says why
       - name: Reschedule email
         if: steps.record.outcome == 'success'
-        continue-on-error: true
         env:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           EMAIL_TO: ${{ secrets.EMAIL_TO }}
           EMAIL_FROM: ${{ vars.EMAIL_FROM }}
-        run: python problems/review/review.py email
+        run: |
+          if ! python problems/review/review.py email > email.txt 2>&1; then
+            { echo; echo "Warning: the next email wasn't updated."; tail -1 email.txt; } >> result.txt
+          fi
       - name: Save
         id: save
         if: steps.record.outcome == 'success'

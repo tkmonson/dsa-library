@@ -94,6 +94,7 @@ import random
 import re
 import subprocess
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import date, datetime, time, timedelta, timezone
@@ -682,7 +683,14 @@ def cmd_email(args, state, problems, config, today):
 
     # Replace an email that hasn't gone out yet
     if pending and datetime.fromisoformat(pending['at']) > now:
-        resend(f'emails/{pending["id"]}/cancel')
+        try:
+            resend(f'emails/{pending["id"]}/cancel')
+        except urllib.error.HTTPError as e:
+            # Scheduling a second email would send both, so stop here
+            raise SystemExit(
+                f"Couldn't cancel the pending email (HTTP {e.code}), so it "
+                'still has the old problems. Cancelling needs a Resend API '
+                'key with Full access; a Sending access key gets a 401.')
         print(f'Canceled the email for {pending["at"]}.')
     state.pop('scheduled', None)
 
