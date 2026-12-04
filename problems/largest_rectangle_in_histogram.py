@@ -15,29 +15,62 @@ E.g. heights = [2, 1, 5, 6, 2, 3] => 10
   * * o o * *
 '''
 
-import heapq
-
 # Time: O(n)
 # Auxiliary space: O(n)
 def largest_rectangle_area(heights: list[int]) -> int:
     max_area = 0
     stack = []
 
-    for curr_i, curr_h in enumerate(heights):
-        start = curr_i
-        while stack and stack[-1][1] >= curr_h:
-            pop_i, pop_h = stack.pop()
-            max_area = max(max_area, pop_h * (curr_i - pop_i))
-            start = pop_i
-        stack.append((start, curr_h))
+    for bar_i, bar_h in enumerate(heights):
+        left_edge = bar_i
+        while stack and bar_h < stack[-1][1]:
+            left_edge, closed_h = stack.pop()
+            max_area = max(max_area, closed_h * (bar_i - left_edge))
+        stack.append((left_edge, bar_h))
 
-    for i, h in stack:
-        max_area = max(max_area, h * (len(heights) - i))
+    while stack:
+        left_edge, h = stack.pop()
+        max_area = max(max_area, h * (len(heights) - left_edge))
 
     return max_area
 
 '''
-Three simple examples:
+For each bar i, take the rectangle of height h[i] that extends left and right
+until the next bar is shorter. The answer is the largest of these rectangles.
+So for each bar, we need its previous shorter bar and its next shorter bar.
+This suggests the use of a monotonic stack, which finds both for each bar in
+one O(n) pass, compared to scanning outwards from every bar, which is O(n^2).
+
+Scan left to right, keeping a stack of open rectangles (left edge, height).
+When bar i arrives, pop every open rectangle taller than bar i: bar i is their
+next shorter bar, so they can't extend any further. Close each one (compute its
+area). Bar i's rectangle extends left over all of them, so its left edge is the
+left edge of the last one popped (or i, if none were popped). Whatever is left
+on top is not taller than bar i, so bar i stops there. Push (left edge, h[i]).
+
+Popping everything taller before each push keeps the heights on the stack
+non-decreasing. Rectangles still open at the end extend to the last bar.
+
+Equal heights: if the rectangle left on top has the same height as bar i, bar
+i's rectangle stops there instead of extending past it. That's fine: the equal
+rectangle is still open, so it will extend right through bar i, and it already
+covers everything to the left. It subsumes bar i's rectangle.
+
+              *                          *
+              * *                        * *
+            * * * *                    * * * *
+    * * x x x x x x x x x x    * * * * x x x x x x x x
+    * * x x x x x x x x x x    * * * * x x x x x x x x
+        i                 R            L       i     R
+        L
+'''
+
+if __name__ == '__main__':
+    heights = [2, 1, 5, 6, 2, 3]
+    print(largest_rectangle_area(heights))
+
+'''
+Three simple examples (left bar extending into right bar):
 
       *  The left bar can extend into the right bar to make a rectangle of
     * *  height 1 and width 2.
@@ -70,21 +103,22 @@ linearly traversed, each height is pushed to the stack if it is greater than or
 equal to the height at the top of the stack. Otherwise, heights are popped from
 the stack until this condition is met, and each time a height is popped, an
 area is calculated for the rectangle of that height that extends to the current
-index. Indicies are stored in the stack alongside heights in order to calculate
+index. Indices are stored in the stack alongside heights in order to calculate
 width. Once enough heights have been popped such that the new height can be
 pushed to the stack, it is paired with the index of the most recently popped
 height, to signify that the rectangle has "extended back" to that point. After
 traversing the bars, pairs left in the stack represent rectangles that can be
 drawn all the way to the end.
 
-For each bar i, exactly one rectangle is evaluated. If h[i] >= h[i - 1] (or
-i = 0), it is the largest rectangle of height h[i] that starts at i. If
-h[i] < h[i - 1], it is the largest rectangle of height h[i] that starts at j,
-where j is the index of the leftmost bar in the largest subarray h[j : i] of
-bars that are taller than bar i.
+For each bar i, let j be the leftmost index such that every bar in h[j:i] is
+taller than bar i (so j = i if bar i - 1 is not taller). Exactly one rectangle
+is evaluated for bar i: the rectangle of height h[i] that spans from j up to
+(but not including) the first bar right of i that is shorter than bar i, or to
+the end.
+
+      *               *
+      * *   *         * *   *
+    x x x x x       * x x x x
+    x x x x x *     * x x x x *
+    i                 j   i
 '''
-
-if __name__ == '__main__':
-    heights = [2, 1, 5, 6, 2, 3]
-    print(largest_rectangle_area(heights))
-

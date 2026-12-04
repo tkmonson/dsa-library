@@ -38,8 +38,8 @@ def is_valid_bst_preorder(root: TreeNode | None,
         minimum=float('-inf'), maximum=float('inf')) -> bool:
     if not root: return True
     if not minimum < root.val < maximum: return False
-    return (is_valid_bst(root.left, minimum, root.val)
-            and is_valid_bst(root.right, root.val, maximum))
+    return (is_valid_bst_preorder(root.left, minimum, root.val)
+            and is_valid_bst_preorder(root.right, root.val, maximum))
 
 
 '''
