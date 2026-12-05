@@ -1,0 +1,33 @@
+Longest Palindromic Substring (#5):
+    - For each character or continuous pair, expand from the center to find the longest palindrome rooted at that center.
+
+Valid Sudoku (#36):
+    - Square index = (r // 3) * 3 + (c // 3) (can use single set with template strings)
+
+Permutations (#46):
+    - To get all permutations of s, insert s[0] in all positions of all permutations of s[1:]
+
+Maximum Subarray (#53):
+    - Kadane's algorithm: sliding window expands to right, contracts to singleton window if sum goes below 0 (max sum may be negative)
+
+Spiral Matrix (#54):
+    - Start at (0, -1); go right C times, down R - 1 times, left C - 1 times, up R - 2 times, ...; break if next move is 0 times
+
+Unique Paths (#62):
+    - All bottom row / right column have 1 path to end; recur to these cells, memoize answers updating
+    - OR num paths to some cell c = num paths to cell above c + num paths to cell to left of c; use 1-row table
+
+Largest Rectangle in Histogram (#84):
+    - Append 0 to heights to force rectangles to close at the end
+    - Monotonic stack of open rectangles (start, height): For each bar i,
+        1. Pop rectangles taller than h[i] and close them, calculate area = height * (i - start)
+        2. Push bar i's rectangle (start, h[i]), where start = start of last popped rectangle (it extends back over them), or i if nothing popped
+
+Validate Binary Search Tree (#98):
+    - 
+    
+LRU Cache (#146):
+    - Doubly linked list + hash map (key -> node); node has key and val fields
+    - Use sentinel nodes for head and tail to avoid edge cases
+    - Create remove and append functions
+    - When updating node, remove then append

@@ -20,6 +20,7 @@ E.g. heights = [2, 1, 5, 6, 2, 3] => 10
 def largest_rectangle_area(heights: list[int]) -> int:
     max_area = 0
     stack = []
+    heights.append(0)  # sentinel; forces rectangles to close at the end
 
     for bar_i, bar_h in enumerate(heights):
         left_edge = bar_i
@@ -27,10 +28,6 @@ def largest_rectangle_area(heights: list[int]) -> int:
             left_edge, closed_h = stack.pop()
             max_area = max(max_area, closed_h * (bar_i - left_edge))
         stack.append((left_edge, bar_h))
-
-    while stack:
-        left_edge, h = stack.pop()
-        max_area = max(max_area, h * (len(heights) - left_edge))
 
     return max_area
 
