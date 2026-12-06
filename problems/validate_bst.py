@@ -17,6 +17,8 @@ class TreeNode:
         self.right = right
 
 
+# Time: O(n)
+# Auxiliary space: O(h) (stack space)
 def is_valid_bst_inorder(root: TreeNode | None) -> bool:
     prev = float('-inf')
     def check(val):
@@ -34,6 +36,8 @@ def is_valid_bst_inorder(root: TreeNode | None) -> bool:
     return dfs(root)
 
 
+# Time: O(n)
+# Auxiliary space: O(h) (stack space)
 def is_valid_bst_preorder(root: TreeNode | None,
         minimum=float('-inf'), maximum=float('inf')) -> bool:
     if not root: return True
@@ -50,4 +54,3 @@ for a more elegant, pure-recursive function.
 Note that arguments can be added to the function to be tested by Leetcode as
 long as they are given default values.
 '''
-

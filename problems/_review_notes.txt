@@ -24,7 +24,7 @@ Largest Rectangle in Histogram (#84):
         2. Push bar i's rectangle (start, h[i]), where start = start of last popped rectangle (it extends back over them), or i if nothing popped
 
 Validate Binary Search Tree (#98):
-    - 
+    - Elements are ascending when traversing a BST inorder. Store the previous inorder value, check that it is smaller than the current value.
     
 LRU Cache (#146):
     - Doubly linked list + hash map (key -> node); node has key and val fields
