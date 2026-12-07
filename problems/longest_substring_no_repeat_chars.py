@@ -20,6 +20,11 @@ def length_of_longest_substring(s: str) -> int:
 
     return max_length
 
+'''
+Note that the right bound always moves (for loop). It must increment, and it
+does this by conditionally moving the left bound such that the "no duplicates
+in the window" invariant is maintained (while loop).
+'''
 
 if __name__ == '__main__':
     s = 'jvnoqeiadfovjoasadfjowlasdkonvwoiajdovinowasldkjjvnowqhbfdswk'
