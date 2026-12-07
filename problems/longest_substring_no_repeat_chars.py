@@ -5,6 +5,8 @@ Given a string s, find the length of the longest substring without repeating
 characters.
 '''
 
+# Time: O(n)
+# Auxiliary space: O(1) (fixed char set)
 def length_of_longest_substring(s: str) -> int:
     window = set()
     left = max_length = 0
@@ -22,4 +24,3 @@ def length_of_longest_substring(s: str) -> int:
 if __name__ == '__main__':
     s = 'jvnoqeiadfovjoasadfjowlasdkonvwoiajdovinowasldkjjvnowqhbfdswk'
     print(length_of_longest_substring(s))
-

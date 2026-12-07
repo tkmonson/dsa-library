@@ -1,3 +1,6 @@
+Longest Substring Without Repeating Characters (#3):
+    - Sliding window (inchworm): expand to the right, shrink from left when right finds a duplicate.
+
 Longest Palindromic Substring (#5):
     - For each character or continuous pair, expand from the center to find the longest palindrome rooted at that center.
 
