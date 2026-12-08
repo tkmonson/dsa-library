@@ -33,15 +33,18 @@ class LRUCache:
         self._cache = {}  # key -> node
         self._head = ListNode()  # head.next is the least recently used
         self._tail = ListNode()  # tail.prev is the most recently used
-        self._head.next, self._tail.prev = self._tail, self._head
+        self._head.next = self._tail
+        self._tail.prev = self._head
 
     def _remove(self, node: ListNode) -> None:
-        node.prev.next, node.next.prev = node.next, node.prev
+        node.prev.next = node.next
+        node.next.prev = node.prev
         del self._cache[node.key]
 
     # When inserting into doubly linked list, set new node's pointers first
     def _append(self, node: ListNode) -> None:
-        node.prev, node.next = self._tail.prev, self._tail
+        node.prev = self._tail.prev
+        node.next = self._tail
         self._tail.prev.next = self._tail.prev = node
         self._cache[node.key] = node
 
