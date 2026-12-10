@@ -16,6 +16,9 @@ Maximum Subarray (#53):
 Spiral Matrix (#54):
     - Start at (0, -1); go right C times, down R - 1 times, left C - 1 times, up R - 2 times, ...; break if next move is 0 times
 
+Merge Intervals (#56):
+    - Sort by start. Each interval either overlaps the last merged interval (extend its end) or starts a new one.
+
 Unique Paths (#62):
     - All bottom row / right column have 1 path to end; recur to these cells, memoize answers updating
     - OR num paths to some cell c = num paths to cell above c + num paths to cell to left of c; use 1-row table

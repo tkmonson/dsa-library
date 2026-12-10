@@ -9,6 +9,8 @@ that cover all the intervals in the input.
 import heapq
 
 # Same sweep line algorithm used in insert-interval.py
+# Time: O(nlogn)
+# Auxiliary space: O(n)
 def merge(intervals: list[list[int]]) -> list[list[int]]:
     pq = []
     for start, end in intervals:
@@ -30,19 +32,34 @@ def merge(intervals: list[list[int]]) -> list[list[int]]:
 
 
 # Faster, simpler algorithm
+# Time: O(nlogn)
+# Auxiliary space: O(n)
 def merge2(intervals: list[list[int]]) -> list[list[int]]:
     intervals.sort()
 
     result = []
     prev = intervals[0]
     for curr in intervals:
-        if curr[0] <= prev[1]:
+        if prev[1] >= curr[0]:
             prev[1] = max(prev[1], curr[1])
         else:
             result.append(prev)
             prev = curr
     result.append(prev)
 
+    return result
+
+
+# Cleanest
+# Time: O(nlogn)
+# Auxiliary space: O(n)
+def merge3(intervals: list[list[int]]) -> list[list[int]]:
+    result = []
+    for start, end in sorted(intervals):
+        if result and start <= result[-1][1]:
+            result[-1][1] = max(result[-1][1], end)
+        else:
+            result.append([start, end])
     return result
 
 
