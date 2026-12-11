@@ -7,6 +7,10 @@ Longest Palindromic Substring (#5):
 Container With Most Water (#11):
     - Left and right pointers, width is maximized. Area can only increase if the lower height increases, so move this pointer inward.
 
+Letter Combinations of a Phone Number (#17):
+    - Backtrack: for each letter of the current digit, add it, recurse on the next digit, then remove it
+    - OR BFS: start with [''], and for each digit extend every combination so far with each of its letters
+
 Valid Sudoku (#36):
     - Square index = (r // 3) * 3 + (c // 3) (can use single set with template strings)
 
@@ -34,7 +38,12 @@ Largest Rectangle in Histogram (#84):
 
 Validate Binary Search Tree (#98):
     - Elements are ascending when traversing a BST inorder. Store the previous inorder value, check that it is smaller than the current value.
-    
+
+Word Ladder (#127):
+    - Map wildcard patterns to words (h*t -> [hot, hit]); words sharing a pattern differ by one letter, so the map acts as an adjacency list
+    - BFS level by level for shortest path; mark visited when enqueuing (including begin_word up front); return level + 1 on finding end_word
+    - Alt: try all 26 letters at each position against a word set. Optimization: bidirectional BFS, always expanding the smaller frontier
+
 LRU Cache (#146):
     - Doubly linked list + hash map (key -> node); node has key and val fields
     - Use sentinel nodes for head and tail to avoid edge cases

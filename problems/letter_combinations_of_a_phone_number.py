@@ -6,55 +6,55 @@ possible letter combinations that the number could represent, according to the
 standardized mapping of digits to letters as seen on telephone keypads:
 
     2: abc, 3: def, 4: ghi, 5: jkl, 6: mno, 7: pqrs, 8: tuv, 9: wxyz
+
+1 <= digits.length <= 4
 '''
 
 from collections import deque
 from itertools import product
 
-def letter_combinations(digits: str) -> list[str]:
-    if not digits:
-        return []
-
+# Time: O(n * 4^n) (up to 4^n combinations, each of length n)
+# Auxiliary space: O(n * 4^n)
+def letter_combinations_bfs(digits: str) -> list[str]:
     letters = { '2': 'abc', '3': 'def', '4': 'ghi', '5': 'jkl',
                 '6': 'mno', '7': 'pqrs', '8': 'tuv', '9': 'wxyz'
     }
 
     combs = deque([''])
     for digit in digits:
-        n = len(combs)
-        for _ in range(n):
-            comb = combs[0]
+        for _ in range(len(combs)):
+            comb = combs.popleft()
             for letter in letters[digit]:
                 combs.append(comb + letter)
-            combs.popleft()
 
-    return combs
+    return list(combs)
 
 
-def letter_combinations2(digits: str) -> list[str]:
-    if not digits:
-        return []
-
+# Time: O(n * 4^n)
+# Auxiliary space: O(n) (stack space + s)
+def letter_combinations_dfs(digits: str) -> list[str]:
     letters = { '2': 'abc', '3': 'def', '4': 'ghi', '5': 'jkl',
                 '6': 'mno', '7': 'pqrs', '8': 'tuv', '9': 'wxyz'
     }
 
     combs = []
-    def backtrack(comb):
-        if (i := len(comb)) == len(digits):
-            combs.append(comb)
+    s = []
+    def backtrack(i):
+        if i == len(digits):
+            combs.append(''.join(s))
             return
         for letter in letters[digits[i]]:
-            backtrack(comb + letter)
+            s.append(letter)
+            backtrack(i + 1)
+            s.pop()
 
-    backtrack('')
+    backtrack(0)
     return combs
 
 
-def letter_combinations3(digits: str) -> list[str]:
-    if not digits:
-        return []
-
+# Time: O(n * 4^n)
+# Auxiliary space: O(n)
+def letter_combinations_fancy(digits: str) -> list[str]:
     letters = { '2': 'abc', '3': 'def', '4': 'ghi', '5': 'jkl',
                 '6': 'mno', '7': 'pqrs', '8': 'tuv', '9': 'wxyz'
     }
@@ -65,5 +65,5 @@ def letter_combinations3(digits: str) -> list[str]:
 
 if __name__ == '__main__':
     digits = '23'
-    print(letter_combinations3(digits))
+    print(letter_combinations_fancy(digits))
 
