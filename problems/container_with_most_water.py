@@ -19,18 +19,19 @@ E.g. height = [1, 8, 6, 2, 5, 4, 8, 3, 7]
 *   *   *   *   *   *   *   *   *
 '''
 
+# Time: O(n)
+# Auxiliary space: O(1)
 def max_area(height: list[int]) -> int:
     area = 0
     left, right = 0, len(height) - 1
     while left < right:
-        x = right - left
-        y1, y2 = height[left], height[right]
-        if y1 < y2:
-            area = max(area, x * y1)
+        if height[left] < height[right]:
+            area = max(area, height[left] * (right - left))
             left += 1
         else:
-            area = max(area, x * y2)
+            area = max(area, height[right] * (right - left))
             right -= 1
+
     return area
 
 

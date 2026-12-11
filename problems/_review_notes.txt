@@ -4,6 +4,9 @@ Longest Substring Without Repeating Characters (#3):
 Longest Palindromic Substring (#5):
     - For each character or continuous pair, expand from the center to find the longest palindrome rooted at that center.
 
+Container With Most Water (#11):
+    - Left and right pointers, width is maximized. Area can only increase if the lower height increases, so move this pointer inward.
+
 Valid Sudoku (#36):
     - Square index = (r // 3) * 3 + (c // 3) (can use single set with template strings)
 
