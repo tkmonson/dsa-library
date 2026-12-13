@@ -24,7 +24,9 @@ RATINGS
     easy    Accepted well within the target time.
 
     good/easy are a SUCCESS. again/hard are a MISS: the problem becomes
-    eligible again after RETRY_DAYS, ahead of everything else.
+    eligible again after RETRY_DAYS, ahead of everything else, except that
+    retries take at most per_day - 1 slots so every queue has at least one
+    non-retry (unless nothing else is available).
 
 PICKING THE NEXT PROBLEM
     Whenever a queue slot opens, there's a `new_chance` chance it goes to a
@@ -375,12 +377,12 @@ def recent_attempts(problems: dict, today: date) -> dict:
     return counts
 
 def pick_old(problems: dict, system: str, today: date, exclude: set,
-             used: set) -> Problem | None:
+             used: set, retries_ok: bool = True) -> Problem | None:
     '''The next old problem, given the queued numbers and categories.'''
     pool = [p for p in problems.values()
             if eligible(p, today) and p.num not in exclude]
     retries = sorted((p for p in pool if p.missed()),
-                     key=lambda p: p.last_attempt())
+                     key=lambda p: p.last_attempt()) if retries_ok else []
     ranked = [p for p in RANKERS[system](pool, today) if not p.missed()]
     shortlist = retries + ranked[:SHORTLIST]
     if not shortlist:
@@ -429,9 +431,16 @@ def fill_queue(state: dict, problems: dict, config: dict, system: str,
                       'slug': q['slug'], 'diff': q['diff']}
         else:
             current = [queued_problem(e, problems) for e in queue]
-            p = pick_old(problems, system, today,
-                         {c.num for c in current},
-                         {c.category for c in current})
+            args = (problems, system, today, {c.num for c in current},
+                    {c.category for c in current})
+            # At least one non-retry a day: retries fill per_day - 1 slots
+            # at most, unless there is nothing else to pick
+            queued_retries = sum(1 for e, c in zip(queue, current)
+                                 if not e.get('new') and c.missed())
+            p = None
+            if queued_retries >= config['per_day'] - 1:
+                p = pick_old(*args, retries_ok=False)
+            p = p or pick_old(*args)
             if not p:
                 break
             entry['num'] = p.num
