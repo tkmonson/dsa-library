@@ -4,74 +4,144 @@ Surrounded Regions (#130)
 Given an mxn matrix board containing 'X's and 'O's, capture all regions that
 are 4-directionally surrounded by 'X'. A region is captured by flipping all
 'O's into 'X's in that surrounded region.
+
+1 <= m, n <= 200
 '''
 
-def solve2(board: list[list[str]]) -> None:
+from collections import deque
+
+# Time: O(m * n)
+# Auxiliary space: O(m * n)
+def solve_bfs(board: list[list[str]]) -> None:
     m, n = len(board), len(board[0])
 
-    def explore(r, c):
-        if r < 0 or r >= m or c < 0 or c >= n:
-            return
-        if board[r][c] == 'O':
-            board[r][c] = '#'
-        else:
-            return
-        explore(r, c + 1)
-        explore(r + 1, c)
-        explore(r, c - 1)
-        explore(r - 1, c)
+    def bfs(r, c):
+        q = deque([(r, c)])
+        board[r][c] = '#'  # mark Os connected to border with different value
+        while q:
+            r, c = q.popleft()
+            for (dr, dc) in [(1, 0), (0, 1), (-1, 0), (0, -1)]:
+                nr, nc = r + dr, c + dc
+                if 0 <= nr < m and 0 <= nc < n and board[nr][nc] == 'O':
+                    board[nr][nc] = '#'
+                    q.append((nr, nc))
 
-    for r in range(0, m):
-        if board[r][0] == 'O':
-            explore(r, 0)
-        if board[r][n - 1] == 'O':
-            explore(r, n - 1)
-
-    for c in range(1, n - 1):
+    # Explore top and bottom row
+    for c in range(n):
         if board[0][c] == 'O':
-            explore(0, c)
+            bfs(0, c)
         if board[m - 1][c] == 'O':
-            explore(m - 1, c)
+            bfs(m - 1, c)
 
-    for r in range(0, m):
-        for c in range(0, n):
-            if board[r][c] == '#':
-                board[r][c] = 'O'
-            else:
-                board[r][c] = 'X'
+    # Explore leftmost and rightmost column
+    for r in range(1, m - 1):
+        if board[r][0] == 'O':
+            bfs(r, 0)
+        if board[r][n - 1] == 'O':
+            bfs(r, n - 1)
 
-
-def solve(board: list[list[str]]) -> None:
-    m, n = len(board), len(board[0])
-    visited_Os = set()
-
+    # Explore whole grid and flip values
     for r in range(m):
         for c in range(n):
-            if board[r][c] == 'O' and (r, c) not in visited_Os:
-                v = set()
-                is_surrounded = True
+            if board[r][c] == 'O':
+                board[r][c] = 'X'
+            elif board[r][c] == '#':
+                board[r][c] = 'O'
 
-                def explore(r, c):
-                    nonlocal v, is_surrounded
-                    if r < 0 or r >= m or c < 0 or c >= n:
-                        return
-                    if board[r][c] == 'X' or (r,c) in v:
-                        return
-                    if r == 0 or r == m - 1 or c == 0 or c == n - 1:
-                        is_surrounded = False
-                    v.add((r,c))
-                    explore(r, c + 1)
-                    explore(r + 1, c)
-                    explore(r, c - 1)
-                    explore(r - 1, c)
+'''
+It is better to check the neighbors before enqueuing them rather than checking
+each cell on dequeue. This avoids the possibility of enqueuing the same cell
+multiple times (even though duplicate cells would be skipped after the value is
+changed the first time).
+'''
 
-                explore(r, c)
-                if is_surrounded:
-                    for (x, y) in v:
-                        board[x][y] = 'X'
-                else:
-                    visited_Os.union(v)
+# Time: O(m * n)
+# Auxiliary space: O(m * n)
+def solve_dfs(board: list[list[str]]) -> None:
+    m, n = len(board), len(board[0])
 
+    def dfs(r, c):
+        stack = [(r, c)]
+        board[r][c] = '#'
+        while stack:
+            r, c = stack.pop()
+            for (dr, dc) in [(1, 0), (0, 1), (-1, 0), (0, -1)]:
+                nr, nc = r + dr, c + dc
+                if 0 <= nr < m and 0 <= nc < n and board[nr][nc] == 'O':
+                    board[nr][nc] = '#'
+                    stack.append((nr, nc))
+
+    # Explore top and bottom row
+    for c in range(n):
+        if board[0][c] == 'O':
+            dfs(0, c)
+        if board[m - 1][c] == 'O':
+            dfs(m - 1, c)
+
+    # Explore leftmost and rightmost column
+    for r in range(1, m - 1):
+        if board[r][0] == 'O':
+            dfs(r, 0)
+        if board[r][n - 1] == 'O':
+            dfs(r, n - 1)
+
+    # Explore whole grid and flip values
+    for r in range(m):
+        for c in range(n):
+            if board[r][c] == 'O':
+                board[r][c] = 'X'
+            elif board[r][c] == '#':
+                board[r][c] = 'O'
+
+'''
+While marking cells on push does avoid duplicate cells in the stack, it
+technically makes this search not a DFS. A true DFS only marks a cell when
+exploring it (on pop), while this approach marks all of the neighbors at once.
+So this search does not explore cells in DFS order, but this does not matter
+for flood fill. It would matter for algorithms that rely on DFS order, like
+cycle detection or topological sort.
+'''
+
+# Time: O(m * n)
+# Auxiliary space: O(m * n)
+def solve_dfs2(board: list[list[str]]) -> None:
+    m, n = len(board), len(board[0])
+
+    def dfs(r, c):
+        if 0 <= r < m and 0 <= c < n and board[r][c] == 'O':
+            board[r][c] = '#'
+            dfs(r, c + 1)
+            dfs(r + 1, c)
+            dfs(r, c - 1)
+            dfs(r - 1, c)
+
+    # Explore top and bottom row
+    for c in range(n):
+        if board[0][c] == 'O':
+            dfs(0, c)
+        if board[m - 1][c] == 'O':
+            dfs(m - 1, c)
+
+    # Explore leftmost and rightmost column
+    for r in range(1, m - 1):
+        if board[r][0] == 'O':
+            dfs(r, 0)
+        if board[r][n - 1] == 'O':
+            dfs(r, n - 1)
+
+    # Explore whole grid and flip values
+    for r in range(m):
+        for c in range(n):
+            if board[r][c] == 'O':
+                board[r][c] = 'X'
+            elif board[r][c] == '#':
+                board[r][c] = 'O'
+
+'''
+Python has a default recursion limit of 1000, which could be a problem for the
+largest input, a 200x200 board. To avoid this, allocate an explicit stack, like
+in the previous DFS solution.
+'''
 
 if __name__ == '__main__':
     board = [['X','O','X','O','X','O'],
@@ -81,7 +151,7 @@ if __name__ == '__main__':
 
     p = lambda b: '\n'.join([' '.join(row) for row in b])
     print(p(board) + '\n')
-    solve2(board)
+    solve_bfs(board)
     print(p(board))
 
 '''
@@ -103,4 +173,3 @@ auxiliary set, it is more efficient to store this information in the board
 itself by marking these regions with a third value like '#'. Then, one only
 needs to linearly traverse the board, flipping 'O's to 'X's and '#'s to 'O's.
 '''
-
