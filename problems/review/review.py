@@ -117,7 +117,7 @@ SUCCESS = ('good', 'easy')
 TARGET_MINUTES = {'E': 10, 'M': 20, 'H': 35}
 DIFFICULTY = {'E': 'Easy', 'M': 'Medium', 'H': 'Hard'}
 
-RETRY_DAYS = 3
+RETRY_DAYS = 4
 SHORTLIST = 15
 BALANCE_DAYS = 30
 
