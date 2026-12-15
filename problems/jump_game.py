@@ -19,6 +19,12 @@ def can_jump(nums: list[int]) -> bool:
 
     return True
 
+'''
+Instead of thinking of it as one jump, think of it like fuel. One step costs
+one unit. You can refuel at any position, but you have to give up your current
+fuel. So you should refuel whenever a position offers more than you have. If
+you run out of fuel, return False.
+'''
 
 # Time: O(n^2)
 # Auxiliary space: O(1)
