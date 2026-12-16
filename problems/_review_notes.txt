@@ -47,6 +47,11 @@ Word Ladder (#127):
 Surrounded Regions (#130):
     - DFS/BFS on Os that are on the border, mark those regions with dummy values. Traverse grid, flip Os to Xs and dummy values to Os.
 
+Clone Graph (#133):
+    - DFS or BFS. At each node A, consider each neighbor B. Clone B if necessary and draw a directed edge from A's clone to B's clone.
+    - Each node handles its own outgoing edges, so every edge gets drawn once in each direction.
+    - Use a map from originals to clones so you can connect clones while exploring the original graph.
+
 LRU Cache (#146):
     - Doubly linked list + hash map (key -> node); node has key and val fields
     - Use sentinel nodes for head and tail to avoid edge cases
