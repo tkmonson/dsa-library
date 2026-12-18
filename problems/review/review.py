@@ -28,6 +28,11 @@ RATINGS
     retries take at most per_day - 1 slots so every queue has at least one
     non-retry (unless nothing else is available).
 
+ONE HARD A DAY
+    The queue never holds more than one hard problem. While a hard is
+    queued, openings go only to mediums (new or old); a hard that is due,
+    retries included, waits for the next opening after it.
+
 PICKING THE NEXT PROBLEM
     Whenever a queue slot opens, there's a `new_chance` chance it goes to a
     NEW problem: a random LeetCode medium or hard that you have not solved
@@ -377,10 +382,12 @@ def recent_attempts(problems: dict, today: date) -> dict:
     return counts
 
 def pick_old(problems: dict, system: str, today: date, exclude: set,
-             used: set, retries_ok: bool = True) -> Problem | None:
+             used: set, retries_ok: bool = True,
+             hard_ok: bool = True) -> Problem | None:
     '''The next old problem, given the queued numbers and categories.'''
     pool = [p for p in problems.values()
-            if eligible(p, today) and p.num not in exclude]
+            if eligible(p, today) and p.num not in exclude
+            and (hard_ok or p.diff != 'H')]
     retries = sorted((p for p in pool if p.missed()),
                      key=lambda p: p.last_attempt()) if retries_ok else []
     ranked = [p for p in RANKERS[system](pool, today) if not p.missed()]
@@ -423,14 +430,17 @@ def fill_queue(state: dict, problems: dict, config: dict, system: str,
     rng = random.Random(f'{today}:{len(state["history"])}:{len(queue)}')
     while len(queue) < config['per_day']:
         entry = {'since': today.isoformat()}
+        current = [queued_problem(e, problems) for e in queue]
+        # At most one hard in the queue
+        hard_ok = all(c.diff != 'H' for c in current)
         candidates = (new_candidates(problems, state, config)
                       if rng.random() < config['new_chance'] else [])
+        candidates = [q for q in candidates if hard_ok or q['diff'] != 'H']
         if candidates:
             q = rng.choice(candidates)
             entry |= {'num': q['num'], 'new': True, 'title': q['title'],
                       'slug': q['slug'], 'diff': q['diff']}
         else:
-            current = [queued_problem(e, problems) for e in queue]
             args = (problems, system, today, {c.num for c in current},
                     {c.category for c in current})
             # At least one non-retry a day: retries fill per_day - 1 slots
@@ -439,8 +449,8 @@ def fill_queue(state: dict, problems: dict, config: dict, system: str,
                                  if not e.get('new') and c.missed())
             p = None
             if queued_retries >= config['per_day'] - 1:
-                p = pick_old(*args, retries_ok=False)
-            p = p or pick_old(*args)
+                p = pick_old(*args, retries_ok=False, hard_ok=hard_ok)
+            p = p or pick_old(*args, hard_ok=hard_ok)
             if not p:
                 break
             entry['num'] = p.num
