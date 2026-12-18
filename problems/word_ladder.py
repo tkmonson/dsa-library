@@ -15,51 +15,88 @@ return the number of words in the shortest transformation sequence from
 
 All given words have the same length and consist of lowercase letters.
 `begin_word` and `end_word` are not equal. All words in `word_list` are unique.
+
+1 <= word_list.length <= 5000
 '''
 
-from collections import deque
+from collections import defaultdict, deque
 
 # Time: O(n*m^2) where n = number of words, m = word length
 # Auxiliary space: O(n*m^2)
 def ladder_length(begin_word: str, end_word: str, word_list: list[str]) -> int:
-    change_map = {}
-    word_list.append(begin_word)
+    if end_word not in word_list:
+        return 0
+
+    adj = defaultdict(set)
     for word in word_list:
         for i in range(len(word)):
-            pattern = word[:i] + '*' + word[i + 1:]
-            if pattern not in change_map:
-                change_map[pattern] = []
-            change_map[pattern].append(word)
+            regex = word[:i] + '*' + word[i+1:]
+            adj[regex].add(word)
 
-    visited = set()
-    next_level = [begin_word]
-    path_length = 0
-    while next_level:
-        q = deque(next_level)
-        next_level = []
-        path_length += 1
-        while q:
+    count = 1
+    visited = {begin_word}
+    q = deque([begin_word])
+    while q:
+        for _ in range(len(q)):
             word = q.popleft()
             for i in range(len(word)):
-                pattern = word[:i] + '*' + word[i + 1:]
-                neighbors = change_map[pattern]
-                for neighbor in neighbors:
-                    if neighbor == end_word:
-                        return path_length + 1
-                    if neighbor not in visited:
-                        visited.add(neighbor)
-                        next_level.append(neighbor)
+                regex = word[:i] + '*' + word[i+1:]
+                for nb in adj[regex]:
+                    if nb == end_word:
+                        return count + 1
+                    if nb not in visited:
+                        visited.add(nb)
+                        q.append(nb)
+                del adj[regex]
+        count += 1
 
     return 0
 
 '''
+This is a graph where words are connected by an edge if they differ by one
+letter.
+
+How would you construct an adjacency list for this? You could compare every
+pair of words in word_list, letter by letter, but this would be O(n^2*m).
+
+What do words that differ by one letter have in common? They share the same
+wildcard pattern (*ot: hot, dot). Group words by pattern (pattern -> matching
+words). Then, you can find a word's neighbors by generating its wildcard
+patterns and then getting all the words that are grouped by those patterns.
+This functions like an adjacency list, which you can BFS through to find the
+shortest distance to the end_word.
+
+---
+
 Each word has len(word) patterns that represent the 26 * len(word) words that
-it can transition to (e.g. hit -> *it, h*t, hi*). Create a map from patterns to
-words for begin_word and all words in word_list. This fulfills the same role as
-an adjacency list. Perform a level-order traversal (because you want the
-shortest path) through the tree described by this map (using a visited set will
-prevent cycles, allowing you to interpret the map as a tree rather than as a
-graph).
+it can transition to (e.g. hot -> *ot, h*t, ho*). Create a map from patterns to
+words for all words in word_list. Perform a level-order traversal (because you
+want the shortest path) through the tree described by this map (using a visited
+set will prevent cycles, allowing you to interpret the map as a tree rather
+than as a graph). After adding words from a pattern's bucket to the queue,
+delete the bucket to prevent future searches from wasting time looking through
+elements that have already been queued (this allows for O(n*m^2) time).
+
+*ot  ->  [hot, dot, lot]    Patterns that hold 2 or more words create edges;
+h*t  ->  [hot]              begin_word has an edge with any word in the buckets
+ho*  ->  [hot]              it looks up.
+d*t  ->  [dot]
+do*  ->  [dot, dog]
+*og  ->  [dog, log, cog]
+d*g  ->  [dog]
+l*t  ->  [lot]
+lo*  ->  [lot, log]
+l*g  ->  [log]
+c*g  ->  [cog]
+co*  ->  [cog]
+
+       h*t          *ot           do*          *og
+hit ──────── hot ──────── dot ──────── dog ──────── cog
+              │                                     │
+              │ *ot                            *og  │
+              │                                     │
+             lot ─────────────────────────── log ───┘
+                             lo*
 '''
 
 if __name__ == '__main__':
@@ -68,3 +105,9 @@ if __name__ == '__main__':
     word_list = ['hot', 'dot', 'dog', 'lot', 'log', 'cog']
     print(ladder_length(begin_word, end_word, word_list))
 
+'''
+If you need to figure out which items in a set of items are related / should be
+connected, and the naive approach is to compare every pair of items, the
+efficient approach is likely to find a key that related items share and group
+by it.
+'''
