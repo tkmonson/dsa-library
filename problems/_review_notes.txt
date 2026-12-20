@@ -42,7 +42,6 @@ Validate Binary Search Tree (#98):
 Word Ladder (#127):
     - Map wildcard patterns to words (h*t -> [hot, hit]); words sharing a pattern differ by one letter, so the map acts as an adjacency list
     - BFS level by level for shortest path; mark visited when enqueuing (including begin_word up front); return level + 1 on finding end_word
-    - Alt: try all 26 letters at each position against a word set. Optimization: bidirectional BFS, always expanding the smaller frontier
 
 Surrounded Regions (#130):
     - DFS/BFS on Os that are on the border, mark those regions with dummy values. Traverse grid, flip Os to Xs and dummy values to Os.

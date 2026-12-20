@@ -27,13 +27,15 @@ def ladder_length(begin_word: str, end_word: str, word_list: list[str]) -> int:
     if end_word not in word_list:
         return 0
 
+    # Construct index (patterns -> matching words)
     adj = defaultdict(set)
     for word in word_list:
         for i in range(len(word)):
             regex = word[:i] + '*' + word[i+1:]
             adj[regex].add(word)
 
-    count = 1
+    # Traverse graph like it's a tree, in level over
+    level = 1
     visited = {begin_word}
     q = deque([begin_word])
     while q:
@@ -43,12 +45,12 @@ def ladder_length(begin_word: str, end_word: str, word_list: list[str]) -> int:
                 regex = word[:i] + '*' + word[i+1:]
                 for nb in adj[regex]:
                     if nb == end_word:
-                        return count + 1
+                        return level + 1
                     if nb not in visited:
                         visited.add(nb)
                         q.append(nb)
                 del adj[regex]
-        count += 1
+        level += 1
 
     return 0
 
@@ -108,6 +110,7 @@ if __name__ == '__main__':
 '''
 If you need to figure out which items in a set of items are related / should be
 connected, and the naive approach is to compare every pair of items, the
-efficient approach is likely to find a key that related items share and group
-by it.
+efficient approach is likely finding a key that related items share and
+grouping by it (linear scan of list, process each item to figure out which
+group it belongs to).
 '''

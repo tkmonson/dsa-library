@@ -16,29 +16,29 @@ def combination_sum(candidates: list[int], target: int) -> list[list[int]]:
     result = []
     curr = []
 
-    def dfs(n, target):
-        if target == 0:
-            result.append(curr[:])
-            return
-        if n == 0:
+    def dfs(i, t):
+        if t == 0:
+            result.append(curr.copy())
             return
 
-        num = candidates[n - 1]
-        if num <= target:
-            curr.append(num)
-            dfs(n, target - num)  # take
+        if candidates[i] <= t:
+            curr.append(candidates[i])
+            dfs(i, t - candidates[i])  # take
             curr.pop()
-        dfs(n - 1, target)  # not take
 
-    dfs(len(candidates), target)
+        if i < len(candidates) - 1:
+            dfs(i + 1, t)  # not take
+
+    dfs(0, target)
     return result
 
 '''
 My initial backtracking solution. This solution shows how similar this problem
 is to the unbounded knapsack problem. You can only choose to "take" a candidate
 if it is less than or equal to the current target (pool of candidates stays the
-same, target decreases by value of taken candidate). You can always choose to
-"not take" a candidate (the size of the pool of candidates will decrement).
+same, target decreases by value of taken candidate). You can choose to "not
+take" a candidate unless it is the last one (the pool of candidates shrinks
+as i increments).
 '''
 
 def combination_sum2(candidates: list[int], target: int) -> list[list[int]]:
@@ -47,7 +47,7 @@ def combination_sum2(candidates: list[int], target: int) -> list[list[int]]:
 
     def dfs(curr_sum, idx):
         if curr_sum == target:
-            result.append(curr[:])
+            result.append(curr.copy())
         elif curr_sum < target:
             for i in range(idx, len(candidates)):
                 curr.append(candidates[i])
@@ -66,7 +66,6 @@ will increment, which represents a "not take."
 # Slower
 def combination_sum3(candidates: list[int], target: int) -> list[list[int]]:
     idx_d = {val: idx for idx, val in enumerate(candidates)}
-    n = len(candidates)
     dp = [[] for _ in range(target + 1)]
     dp[0].append([])
     for i in range(1, target + 1):
