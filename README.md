@@ -1,6 +1,6 @@
 # Data Structures and Algorithms Library
 
-This is placeholder text.
+This is my personal DSA library. It contains many solutions.
 
 * *adts*: Contains definitions of common abstract data types (ADTs) and detailed, comprehensive implementations of data structures that implement those ADTs. The code here is older and not as useful for active problem-solving as the structures are too verbose.
 * *algorithms*: Contains implementations of essential algorithms.
